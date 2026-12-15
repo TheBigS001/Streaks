@@ -54,19 +54,19 @@ const addD=(k,n)=>{const[y,m,d]=P(k);return key(new Date(y,m-1,d+n))};
 const fmt=k=>new Date(num(k)*864e5).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'});
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 let D=JSON.parse(localStorage.getItem('sk1')||'{"s":[],"t":[]}'),tab='s',cm='s',op=null,draft=null,td=null;
-const uid=()=>Math.random().toString(36).slice(2,9),save=()=>localStorage.setItem('sk1',JSON.stringify(D)),find=id=>D.s.find(x=>x.id==id);
+D.lib=D.lib||{};const uid=()=>Math.random().toString(36).slice(2,9),save=()=>localStorage.setItem('sk1',JSON.stringify(D)),find=id=>D.s.find(x=>x.id==id);
 const COLS=['#E11D48','#F97316','#EAB308','#16A34A','#0EA5E9','#4F46E5','#9333EA','#111827'];
 const TP=[
-{n:'Exercise',a:'#000000',b:'#6b4f10',t:'#E2B94A',m:'h',s:'2025-11-21'},
-{n:'No Scrolling',a:'#42040F',b:'#FF2D45',m:'a',s:'2026-04-29'},
-{n:'10:30 Sleep',a:'#02040D',b:'#2A52D6',m:'a',s:'2026-10-29'},
+{k:'ex',n:'Exercise',a:'#000000',b:'#6b4f10',t:'#E2B94A',m:'h',s:'2025-11-21'},
+{k:'ns',n:'No Scrolling',a:'#42040F',b:'#FF2D45',m:'a',s:'2026-04-29'},
+{k:'sl',n:'10:30 Sleep',a:'#02040D',b:'#2A52D6',m:'a',s:'2026-10-29'},
 {n:'Diet',a:'#052e16',b:'#22c55e',m:'a',s:'2026-11-23'},
-{n:'No Procrastinating',a:'#03140A',b:'#2FBF6B',m:'h'},
-{n:'Daily Reading',a:'#F7F3EA',b:'#E4DCC8',t:'#0B0B0B',m:'m'},
-{n:'Piano',a:'#0D031C',b:'#B45CFF',m:'m'},
-{n:'French',a:'#071440',b:'#2F6BFF',m:'m'},
-{n:'Write Essay',a:'#DCE8FF',b:'#9DB8FF',t:'#14285A',m:'m'},
-{n:'Grade 5 Theory',a:'#2A0308',b:'#E02B3F',m:'m'},
+{k:'np',n:'No Procrastinating',a:'#03140A',b:'#2FBF6B',m:'h'},
+{k:'rd',n:'Daily Reading',a:'#F7F3EA',b:'#E4DCC8',t:'#0B0B0B',m:'m'},
+{k:'pi',n:'Piano',a:'#0D031C',b:'#B45CFF',m:'m'},
+{k:'fr',n:'French',a:'#071440',b:'#2F6BFF',m:'m'},
+{k:'es',n:'Write Essay',a:'#DCE8FF',b:'#9DB8FF',t:'#14285A',m:'m'},
+{k:'th',n:'Grade 5 Theory',a:'#2A0308',b:'#E02B3F',m:'m'},
 {n:'Blank',a:'#111827',b:'#4B5563',m:'h'}];
 const blank=()=>({name:'',style:'c',c1:'#111827',c2:'#4B5563',tc:'#ffffff',start:today(),mode:'h',fz:false,tg:'',un:'',fr:[],code:''});
 
@@ -91,7 +91,7 @@ function delN(id,i){const s=find(id);s.n[today()].splice(i,1);save();render()}
 /* ---------- views ---------- */
 function go(t){tab=t;render()}
 function card(s){
- if(s.style=='s')return `<div class="card sc" id="c${s.id}" onclick="op='${s.id}';sheet()"></div>`;
+ if(s.style=='s'||s.style=='t')return `<div class="card sc" id="c${s.id}" onclick="op='${s.id}';sheet()"></div>`;
  const pl=s.style=='p',m=s.mode!='a',d=isDone(s,today()),pr=s.tg?` · ${sumN(s,today())}/${s.tg} ${esc(s.un)}`:'';
  const pill=m&&s.mode!='m'||s.mode=='m'?`<button class="pill" onclick="event.stopPropagation();tog('${s.id}')">${d?'✓ DONE TODAY':'TAP WHEN DONE'}</button>`:'';
  return `<div class="card ${pl?'plain':''}" style="--a:${s.c1};--b:${pl?s.c1:s.c2};--t:${s.tc||'#fff'}" onclick="op='${s.id}';sheet()">
@@ -114,17 +114,20 @@ function edit(id){draft=JSON.parse(JSON.stringify(find(id)));op=null;cm='s';tab=
 
 /* ---------- create ---------- */
 function vC(){return `<h1>Create</h1><div class="seg"><button class="${cm=='s'?'on':''}" onclick="cm='s';render()">Streak</button><button class="${cm=='t'?'on':''}" onclick="cm='t';render()">To do task</button></div>`+(cm=='s'?form():tform())+
- `<h3>Backup</h3><div class="row"><button class="btn out" onclick="navigator.clipboard.writeText(localStorage.sk1).then(()=>alert('Copied'))">Copy data</button><button class="btn out" onclick="imp()">Paste data</button></div>`}
+ `<h3>Template library</h3><label>Paste all your Scriptable scripts once; they become templates with your exact designs</label><textarea id="lib" placeholder="Paste here"></textarea><button class="btn out" onclick="impLib()">Import scripts</button><div class="em" style="margin:8px">${Object.keys(D.lib).map(k=>(TP.find(p=>p.k==k)||{}).n).join(', ')||'None imported yet'}</div><h3>Backup</h3><div class="row"><button class="btn out" onclick="navigator.clipboard.writeText(localStorage.sk1).then(()=>alert('Copied'))">Copy data</button><button class="btn out" onclick="imp()">Paste data</button></div>`}
+function impLib(){const PT={ex:/^\/\/ Exercise streak/,ns:/^\/\/ NO SCROLLING/,sl:/^\/\/ 10:30 SLEEP/,rd:/^\/\/ DAILY READING/,np:/^\/\/ NO PROCRASTINATING/,pi:/^\/\/ PIANO/,fr:/^\/\/ R.VISION FRAN/,es:/^\/\/ WRITE ESSAY/,th:/^\/\/ GRADE 5 THEORY/};
+ let k=null;const o={};$('#lib').value.split('\n').forEach(l=>{for(const q in PT)if(PT[q].test(l.trim())){k=q;o[k]=[];break}if(k)o[k].push(l)});
+ const n=Object.keys(o);if(!n.length)return alert('No scripts recognised');n.forEach(q=>D.lib[q]=o[q].join('\n').replace(/Sent from Outlook[^]*$/,'').trim());save();render()}
 function imp(){const v=prompt('Paste backup');if(v){try{D=JSON.parse(v);save();render()}catch(e){alert('Invalid')}}}
-function tpl(i){const p=TP[i];draft={...blank(),name:p.n=='Blank'?'':p.n,c1:p.a,c2:p.b,tc:p.t||'#fff',mode:p.m,start:p.s||today(),fz:p.m=='m'};render()}
+function tpl(i){const p=TP[i];draft={...blank(),style:p.k&&D.lib[p.k]?'t':'c',tk:p.k,name:p.n=='Blank'?'':p.n,c1:p.a,c2:p.b,tc:p.t||'#fff',mode:p.m,start:p.s||today(),fz:p.m=='m'};render()}
 function form(){const d=draft=draft||blank(),sc=d.style=='s';
  return `${d.id?'':`<label>Start from a template</label><div class="chips">${TP.map((p,i)=>`<button class="chip" onclick="tpl(${i})" style="background:linear-gradient(145deg,${p.a},${p.b});color:${p.t||'#fff'}">${p.n}</button>`).join('')}</div>`}
  <label>Name</label><input value="${esc(d.name)}" oninput="draft.name=this.value">
- <label>Look</label><div class="seg">${[['c','Colourful'],['p','Plain text'],['s','Scriptable code']].map(([k,l])=>`<button class="${d.style==k?'on':''}" onclick="draft.style='${k}';render()">${l}</button>`).join('')}</div>
+ <label>Look</label><div class="seg">${[...(d.tk?[['t','Template look']]:[]),['c','Colourful'],['p','Plain text'],['s','Scriptable code']].map(([k,l])=>`<button class="${d.style==k?'on':''}" onclick="draft.style='${k}';render()">${l}</button>`).join('')}</div>
  ${sc?`<label>Paste Scriptable widget code (it keeps its own streak data)</label><textarea oninput="draft.code=this.value">${esc(d.code)}</textarea>`:`
- <div class="row"><div><label>Colour 1</label><input type="color" value="${d.c1}" oninput="draft.c1=this.value"></div>
+ ${d.style=='t'?'':`<div class="row"><div><label>Colour 1</label><input type="color" value="${d.c1}" oninput="draft.c1=this.value"></div>
  ${d.style=='c'?`<div><label>Colour 2</label><input type="color" value="${d.c2}" oninput="draft.c2=this.value"></div>`:''}
- <div><label>Text</label><input type="color" value="${d.tc}" oninput="draft.tc=this.value"></div></div>
+ <div><label>Text</label><input type="color" value="${d.tc}" oninput="draft.tc=this.value"></div></div>`}
  <label>Start date (day 0)</label><input type="date" value="${d.start}" onchange="draft.start=this.value">
  <label>How it counts</label><select onchange="draft.mode=this.value;render()">
  <option value="a" ${d.mode=='a'?'selected':''}>Automatic: +1 every midnight, I only mark if broken</option>
@@ -196,20 +199,25 @@ const ov=h=>{$('#ov').innerHTML=h;$('#ov').style.display=h?'flex':'none'};
 const ask=a=>new Promise(r=>{window._r=r;ov(`<div class="box"><b>${esc(a.title)}</b><p>${esc(a.message||'')}</p>${a.b.map((t,i)=>`<button class="btn" onclick="ov('');_r(${i})">${esc(t)}</button>`).join('')}${a.cn?`<button class="btn out" onclick="ov('');_r(-1)">${esc(a.cn)}</button>`:''}</div>`)});
 const showImg=c=>new Promise(r=>{window._r=r;ov(`<div class="box"><div id="bx"></div><button class="btn" onclick="ov('');_r()">Close</button></div>`);$('#bx').append(c)});
 async function runSc(s,inApp){let w=null;const pre='sc'+s.id+':';
- const FM={local:()=>({documentsDirectory:()=>'d',joinPath:(a,b)=>a+'/'+b,fileExists:p=>localStorage.getItem(pre+p)!=null,readString:p=>localStorage.getItem(pre+p),writeString:(p,v)=>localStorage.setItem(pre+p,v)})};
- const KC={contains:k=>localStorage.getItem(pre+'k'+k)!=null,get:k=>localStorage.getItem(pre+'k'+k),set:(k,v)=>localStorage.setItem(pre+'k'+k,v)};
+ const T=s.style=='t',tk=s.tk;let code=T?D.lib[tk]:s.code,seed='',sl='';
+ if(!code)throw new Error('Import your scripts first (Create tab, Template library)');
+ if(T){const c=count(s),dn=isDone(s,today()),nd=tk=='ns'||tk=='sl',a=addD(today(),-(c-(dn&&!nd?1:0))),[y,m,d]=P(a),dd=dn&&!nd?today():null;
+  seed=JSON.stringify({anchor:a,done:dd,since:s.start,start:a,doneOn:dd,brokenOn:null});sl=JSON.stringify({y,m:m-1,d});
+  if(tk=='ns')code=code.replace(/const START = \{[^}]*\};/,`const START = { y: ${y}, m: ${m-1}, d: ${d} };`)}
+ const FM={local:()=>({documentsDirectory:()=>'d',joinPath:(a,b)=>a+'/'+b,fileExists:p=>T||localStorage.getItem(pre+p)!=null,readString:p=>T?seed:localStorage.getItem(pre+p),writeString:(p,v)=>T||localStorage.setItem(pre+p,v)})};
+ const KC={contains:k=>T||localStorage.getItem(pre+'k'+k)!=null,get:k=>T?sl:localStorage.getItem(pre+'k'+k),set:(k,v)=>localStorage.setItem(pre+'k'+k,v)};
  class DF{string(d){return this.dateFormat.replace('yyyy',d.getFullYear()).replace('MM',pad(d.getMonth()+1)).replace('dd',pad(d.getDate())).replace('HH',pad(d.getHours())).replace('mm',pad(d.getMinutes()))}}
  class AL{constructor(){this.b=[]}addAction(t){this.b.push(t)}addDestructiveAction(t){this.b.push(t)}addCancelAction(t){this.cn=t}present(){return ask(this)}presentAlert(){return ask(this)}}
  class WV{loadHTML(h){this.h=h}present(){return new Promise(r=>{window._r=r;ov(`<div class="full"><iframe sandbox="allow-scripts" srcdoc="${esc(this.h)}"></iframe><button class="btn" onclick="ov('');_r()">Close</button></div>`)})}}
  class LW{setPadding(){}presentLarge(){return showImg(this.backgroundImage)}presentMedium(){return this.presentLarge()}presentSmall(){return this.presentLarge()}}
  const SC={setWidget:x=>{w=x},complete(){},name:()=>s.name},cfg={runsInWidget:!inApp,widgetFamily:'large'};
- const f=new AF('Color','Rect','Point','Size','Path','Font','DrawContext','ListWidget','Script','config','FileManager','Keychain','DateFormatter','Alert','WebView','URLScheme',s.code);
+ const f=new AF('Color','Rect','Point','Size','Path','Font','DrawContext','ListWidget','Script','config','FileManager','Keychain','DateFormatter','Alert','WebView','URLScheme',code);
  await f(Color,Rect,Point,Size,Path,Font,DrawContext,LW,SC,cfg,FM,KC,DF,AL,WV,{forRunningScript:()=>''});return w}
 async function tapSc(id){try{await runSc(find(id),true)}catch(e){alert('Script error: '+e.message)}render()}
 
 /* ---------- render ---------- */
 function render(){document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t==tab));
  const y=scrollY;$('main').innerHTML=tab=='s'?vS():tab=='c'?vC():vT();scrollTo(0,y);sheet();
- if(tab=='s')D.s.filter(s=>s.style=='s').forEach(async s=>{const el=$('#c'+s.id);try{const w=await runSc(s,false);if(w&&w.backgroundImage)el.append(w.backgroundImage)}catch(e){el.style.cssText='padding:16px;background:#fee;color:#900';el.textContent=s.name+': '+e.message}})}
+ if(tab=='s')D.s.filter(s=>s.style=='s'||s.style=='t').forEach(async s=>{const el=$('#c'+s.id);try{const w=await runSc(s,false);if(w&&w.backgroundImage)el.append(w.backgroundImage)}catch(e){el.style.cssText='padding:16px;background:#fee;color:#900';el.textContent=s.name+': '+e.message}})}
 render();
 </script></body></html>
