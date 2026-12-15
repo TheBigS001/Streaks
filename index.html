@@ -54,7 +54,7 @@ const addD=(k,n)=>{const[y,m,d]=P(k);return key(new Date(y,m-1,d+n))};
 const fmt=k=>new Date(num(k)*864e5).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'});
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 let D=JSON.parse(localStorage.getItem('sk1')||'{"s":[],"t":[]}'),tab='s',cm='s',op=null,draft=null,td=null;
-D.lib=D.lib||{};const uid=()=>Math.random().toString(36).slice(2,9),save=()=>localStorage.setItem('sk1',JSON.stringify(D)),find=id=>D.s.find(x=>x.id==id);
+D.lib=D.lib||{};D.go=D.go||[];let ro=false,_ks=[];const uid=()=>Math.random().toString(36).slice(2,9),save=()=>localStorage.setItem('sk1',JSON.stringify(D)),find=id=>D.s.find(x=>x.id==id);
 const COLS=['#E11D48','#F97316','#EAB308','#16A34A','#0EA5E9','#4F46E5','#9333EA','#111827'];
 const TP=[
 {k:'ex',n:'Exercise',a:'#000000',b:'#6b4f10',t:'#E2B94A',m:'h',s:'2025-11-21'},
@@ -90,7 +90,12 @@ async function addN(id){const s=find(id),t=today(),was=isDone(s,t),f0=count(s),x
 function delN(id,i){const s=find(id);s.n[today()].splice(i,1);save();render()}
 
 /* ---------- views ---------- */
-function go(t){tab=t;render()}
+function go(t){tab=t;ro=false;render()}
+const mv=(a,i,d)=>{const j=i+d;if(j<0||j>=a.length)return;[a[i],a[j]]=[a[j],a[i]];save();render()};
+function mvS(i,d){mv(D.s,i,d)}
+function mvG(i,d){D.go=_ks.slice();mv(D.go,i,d)}
+function mvT(id,d){const t=D.t.find(x=>x.id==id),l=D.t.filter(x=>(x.g||'')==(t.g||'')),o=l[l.indexOf(t)+d];if(!o)return;const a=D.t.indexOf(t),b=D.t.indexOf(o);D.t[a]=o;D.t[b]=t;save();render()}
+
 function card(s){
  if(s.style=='s'||s.style=='t')return `<div class="card sc" id="c${s.id}" onclick="op='${s.id}';sheet()"></div>`;
  const pl=s.style=='p',m=s.mode!='a',d=isDone(s,today()),pr=s.tg?` · ${sumN(s,today())}/${s.tg} ${esc(s.un)}`:'';
@@ -98,7 +103,7 @@ function card(s){
  return `<div class="card ${pl?'plain':''}" style="--a:${s.c1};--b:${pl?s.c1:s.c2};--t:${s.tc||'#fff'}" onclick="op='${s.id}';sheet()">
  ${pl?`<div><div class="nm">${esc(s.name)}</div><div class="sub">SINCE ${fmt(s.start).toUpperCase()}${pr}</div></div><div class="big">${count(s)}</div>`
  :`<div class="nm">${esc(s.name)}</div><div class="big">${count(s)}</div><div class="day">D A Y S</div><div class="sub">SINCE ${fmt(s.start).toUpperCase()}${pr}</div>${pill}`}</div>`}
-function vS(){return `<h1>Streaks</h1>`+(D.s.map(card).join('')||'<div class="em">No streaks yet.<br>Tap Create to start one.</div>')}
+function vS(){return `<div class="hd"><h1>Streaks</h1>${D.s.length>1?`<button onclick="ro=!ro;render()">${ro?'Done':'Reorder'}</button>`:''}</div>`+(ro?D.s.map((s,i)=>`<div class="tk"><div class="tx"><b>${esc(s.name)}</b></div><button class="x" onclick="mvS(${i},-1)">▲</button><button class="x" onclick="mvS(${i},1)">▼</button></div>`).join(''):(D.s.map(card).join('')||'<div class="em">No streaks yet.<br>Tap Create to start one.</div>'))}
 function sheet(){const s=find(op),el=$('#sh');if(!s){el.innerHTML='';return}
  const t=today(),ns=(s.n||{})[t]||[],m=s.mode,sc=s.style=='s';
  el.innerHTML=`<div class="bk" onclick="op=null;sheet()"></div><div class="sd"><div class="hd"><b>${esc(s.name)}</b><button onclick="op=null;sheet()">Close</button></div>
@@ -164,12 +169,12 @@ function tick(id){const t=D.t.find(x=>x.id==id);
  if(t.rp){if(t.due>today())return;t.cy++;if(t.tms&&t.cy>=t.tms)t.done=true;else t.due=adv(t.due||today(),t.rp)}else t.done=!t.done;save();render()}
 const RW={d:'daily',w:'weekly',m:'monthly',y:'yearly'};
 function vT(){const g={};D.t.forEach(t=>(g[t.g||'']=g[t.g||'']||[]).push(t));
- const ks=Object.keys(g).sort((a,b)=>(!a)-(!b)||a.localeCompare(b));
- return `<h1>To Do</h1>`+(ks.map(k=>`<div class="gh">${esc(k||'General')}</div>`+g[k].sort((a,b)=>a.done-b.done||(a.due||'9').localeCompare(b.due||'9')||(a.tm||'').localeCompare(b.tm||'')).map(t=>{
+ const gi=k=>{const i=D.go.indexOf(k);return i<0?999+(k?0:1):i},ks=_ks=Object.keys(g).sort((a,b)=>gi(a)-gi(b)||a.localeCompare(b));
+ return `<div class="hd"><h1>To Do</h1>${D.t.length?`<button onclick="ro=!ro;render()">${ro?'Done':'Reorder'}</button>`:''}</div>`+(ks.map((k,ki)=>`<div class="gh hd">${esc(k||'General')}${ro?`<span><button class="x" onclick="mvG(${ki},-1)">▲</button><button class="x" onclick="mvG(${ki},1)">▼</button></span>`:''}</div>`+g[k].sort((a,b)=>a.done-b.done).map(t=>{
   const rest=t.rp&&t.due>today(),ck=t.done||rest,m=[];
   if(t.due)m.push((t.due<today()&&!ck?'Overdue · ':rest?'Next ':'')+fmt(t.due)+(t.tm?' '+t.tm:''));
   if(t.rp)m.push('repeats '+RW[t.rp]+(t.tms?` (${t.cy}/${t.tms})`:''));
-  return `<div class="tk ${ck?'dn':''} ${t.col?'th':''}" style="${t.col?'background:'+t.col:''}"><button class="ck" onclick="tick('${t.id}')">${ck?'✓':''}</button><div class="tx"><b>${esc(t.x)}</b>${m.length?`<small>${m.join(' · ')}</small>`:''}</div><button class="x" onclick="D.t=D.t.filter(x=>x.id!='${t.id}');save();render()">×</button></div>`}).join('')).join('')||'<div class="em">Nothing to do.<br>Add tasks from Create.</div>')+
+  return `<div class="tk ${ck?'dn':''} ${t.col?'th':''}" style="${t.col?'background:'+t.col:''}"><button class="ck" onclick="tick('${t.id}')">${ck?'✓':''}</button><div class="tx"><b>${esc(t.x)}</b>${m.length?`<small>${m.join(' · ')}</small>`:''}</div>${ro?`<button class="x" onclick="mvT('${t.id}',-1)">▲</button><button class="x" onclick="mvT('${t.id}',1)">▼</button>`:''}<button class="x" onclick="D.t=D.t.filter(x=>x.id!='${t.id}');save();render()">×</button></div>`}).join('')).join('')||'<div class="em">Nothing to do.<br>Add tasks from Create.</div>')+
   (D.t.some(t=>t.done)?`<button class="btn out" onclick="D.t=D.t.filter(x=>!x.done);save();render()">Clear completed</button>`:'')}
 
 /* ---------- Scriptable compatibility ---------- */
