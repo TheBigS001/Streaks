@@ -91,20 +91,20 @@ function delN(id,i){const s=find(id);s.n[today()].splice(i,1);save();render()}
 /* ---------- views ---------- */
 function go(t){tab=t;render()}
 function card(s){
- if(s.style=='s')return `<div class="card sc" id="c${s.id}" onclick="tapSc('${s.id}')"></div>`;
+ if(s.style=='s')return `<div class="card sc" id="c${s.id}" onclick="op='${s.id}';sheet()"></div>`;
  const pl=s.style=='p',m=s.mode!='a',d=isDone(s,today()),pr=s.tg?` · ${sumN(s,today())}/${s.tg} ${esc(s.un)}`:'';
  const pill=m&&s.mode!='m'||s.mode=='m'?`<button class="pill" onclick="event.stopPropagation();tog('${s.id}')">${d?'✓ DONE TODAY':'TAP WHEN DONE'}</button>`:'';
  return `<div class="card ${pl?'plain':''}" style="--a:${s.c1};--b:${pl?s.c1:s.c2};--t:${s.tc||'#fff'}" onclick="op='${s.id}';sheet()">
  ${pl?`<div><div class="nm">${esc(s.name)}</div><div class="sub">SINCE ${fmt(s.start).toUpperCase()}${pr}</div></div><div class="big">${count(s)}</div>`
  :`<div class="nm">${esc(s.name)}</div><div class="big">${count(s)}</div><div class="day">D A Y S</div><div class="sub">SINCE ${fmt(s.start).toUpperCase()}${pr}</div>${pill}`}</div>`}
 function vS(){return `<h1>Streaks</h1>`+(D.s.map(card).join('')||'<div class="em">No streaks yet.<br>Tap Create to start one.</div>')}
-function sheet(){const s=find(op),el=$('#sh');if(!s||s.style=='s'){el.innerHTML='';return}
- const t=today(),ns=(s.n||{})[t]||[],m=s.mode;
+function sheet(){const s=find(op),el=$('#sh');if(!s){el.innerHTML='';return}
+ const t=today(),ns=(s.n||{})[t]||[],m=s.mode,sc=s.style=='s';
  el.innerHTML=`<div class="bk" onclick="op=null;sheet()"></div><div class="sd"><div class="hd"><b>${esc(s.name)}</b><button onclick="op=null;sheet()">Close</button></div>
- <div class="n2">${count(s)}<small> day streak</small></div>
- ${m!='a'?`<button class="btn" onclick="tog('${s.id}')">${isDone(s,t)?'Undo today':'Mark today done'}</button>`:''}
- ${m!='m'?`<button class="btn out" onclick="brk('${s.id}')">Streak broken</button>`:''}
- ${s.fz&&m=='m'?`<button class="btn out" onclick="frz('${s.id}')">Freeze today</button>`:''}
+ ${sc?`<button class="btn" onclick="op=null;sheet();tapSc('${s.id}')">Open streak (done / break)</button>`:`<div class="n2">${count(s)}<small> day streak</small></div>`}
+ ${!sc&&m!='a'?`<button class="btn" onclick="tog('${s.id}')">${isDone(s,t)?'Undo today':'Mark today done'}</button>`:''}
+ ${!sc&&m!='m'?`<button class="btn out" onclick="brk('${s.id}')">Streak broken</button>`:''}
+ ${!sc&&s.fz&&m=='m'?`<button class="btn out" onclick="frz('${s.id}')">Freeze today</button>`:''}
  ${s.tg?`<h3>Today: ${sumN(s,t)} / ${s.tg} ${esc(s.un)}</h3>`:'<h3>Today</h3>'}
  ${ns.map((n,i)=>`<div class="note"><i>${n.t}</i>${esc(n.x)}${n.a?` <b>+${n.a} ${esc(s.un)}</b>`:''}<button class="x" style="float:right;font-size:18px" onclick="delN('${s.id}',${i})">×</button></div>`).join('')||'<div class="em" style="margin:10px">No notes yet today</div>'}
  <div class="row" style="margin-top:10px"><input id="nx" placeholder="Note, e.g. read 10 pages" style="flex:3">${s.tg?`<input id="na" type="number" placeholder="${esc(s.un)||'amt'}">`:''}</div>
