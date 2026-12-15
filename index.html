@@ -80,12 +80,13 @@ function count(s){const t=today();
  while(d>=s.start){if(isDone(s,d))n++;else if(!frozen(s,d))break;d=addD(d,-1)}
  return n}
 const sumN=(s,d)=>((s.n||{})[d]||[]).reduce((a,n)=>a+(+n.a||0),0);
-function tog(id){const s=find(id),t=today();s.done=s.done||{};isDone(s,t)?delete s.done[t]:s.done[t]=1;save();render()}
+async function celeb(s,f){if(s.style!='t')return;try{const pa=await runSc(s,false,1);if(pa)await pa(f,count(s),'SINCE '+fmt(s.start).toUpperCase())}catch(e){}}
+async function tog(id){const s=find(id),t=today();s.done=s.done||{};if(isDone(s,t)){delete s.done[t];save();render();return}const f=count(s);s.done[t]=1;save();render();await celeb(s,f)}
 function brk(id){if(!confirm('Reset to day 0?'))return;const s=find(id),t=today();s.start=t;delete (s.done||{})[t];save();render()}
 function frz(id){const s=find(id);s.fr.push({d:today(),l:'Frozen',y:false});save();render()}
-function addN(id){const s=find(id),t=today(),x=$('#nx').value.trim(),a=$('#na')?$('#na').value:'';
+async function addN(id){const s=find(id),t=today(),was=isDone(s,t),f0=count(s),x=$('#nx').value.trim(),a=$('#na')?$('#na').value:'';
  if(!x&&!a)return;const n=new Date();s.n=s.n||{};(s.n[t]=s.n[t]||[]).push({t:pad(n.getHours())+':'+pad(n.getMinutes()),x,a});
- if(s.tg&&sumN(s,t)>=+s.tg){s.done=s.done||{};s.done[t]=1}save();render()}
+ if(s.tg&&sumN(s,t)>=+s.tg){s.done=s.done||{};s.done[t]=1}save();render();if(!was&&isDone(s,t))await celeb(s,f0)}
 function delN(id,i){const s=find(id);s.n[today()].splice(i,1);save();render()}
 
 /* ---------- views ---------- */
@@ -198,7 +199,7 @@ class DrawContext{constructor(){this.size=new Size(100,100);this.cur=new Path2D;
 const ov=h=>{$('#ov').innerHTML=h;$('#ov').style.display=h?'flex':'none'};
 const ask=a=>new Promise(r=>{window._r=r;ov(`<div class="box"><b>${esc(a.title)}</b><p>${esc(a.message||'')}</p>${a.b.map((t,i)=>`<button class="btn" onclick="ov('');_r(${i})">${esc(t)}</button>`).join('')}${a.cn?`<button class="btn out" onclick="ov('');_r(-1)">${esc(a.cn)}</button>`:''}</div>`)});
 const showImg=c=>new Promise(r=>{window._r=r;ov(`<div class="box"><div id="bx"></div><button class="btn" onclick="ov('');_r()">Close</button></div>`);$('#bx').append(c)});
-async function runSc(s,inApp){let w=null;const pre='sc'+s.id+':';
+async function runSc(s,inApp,wantPA){let w=null;const pre='sc'+s.id+':';
  const T=s.style=='t',tk=s.tk;let code=T?D.lib[tk]:s.code,seed='',sl='';
  if(!code)throw new Error('Import your scripts first (Create tab, Template library)');
  if(T){const c=count(s),dn=isDone(s,today()),nd=tk=='ns'||tk=='sl',a=addD(today(),-(c-(dn&&!nd?1:0))),[y,m,d]=P(a),dd=dn&&!nd?today():null;
@@ -211,8 +212,8 @@ async function runSc(s,inApp){let w=null;const pre='sc'+s.id+':';
  class WV{loadHTML(h){this.h=h}present(){return new Promise(r=>{window._r=r;ov(`<div class="full"><iframe sandbox="allow-scripts" srcdoc="${esc(this.h)}"></iframe><button class="btn" onclick="ov('');_r()">Close</button></div>`)})}}
  class LW{setPadding(){}presentLarge(){return showImg(this.backgroundImage)}presentMedium(){return this.presentLarge()}presentSmall(){return this.presentLarge()}}
  const SC={setWidget:x=>{w=x},complete(){},name:()=>s.name},cfg={runsInWidget:!inApp,widgetFamily:'large'};
- const f=new AF('Color','Rect','Point','Size','Path','Font','DrawContext','ListWidget','Script','config','FileManager','Keychain','DateFormatter','Alert','WebView','URLScheme',code);
- await f(Color,Rect,Point,Size,Path,Font,DrawContext,LW,SC,cfg,FM,KC,DF,AL,WV,{forRunningScript:()=>''});return w}
+ const f=new AF('Color','Rect','Point','Size','Path','Font','DrawContext','ListWidget','Script','config','FileManager','Keychain','DateFormatter','Alert','WebView','URLScheme',code+(wantPA?'\n;return typeof playAnimation=="function"?playAnimation:null;':''));
+ const rv=await f(Color,Rect,Point,Size,Path,Font,DrawContext,LW,SC,cfg,FM,KC,DF,AL,WV,{forRunningScript:()=>''});return wantPA?rv:w}
 async function tapSc(id){try{await runSc(find(id),true)}catch(e){alert('Script error: '+e.message)}render()}
 
 /* ---------- render ---------- */
